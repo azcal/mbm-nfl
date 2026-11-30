@@ -52,7 +52,9 @@ WHERE THEY CAME FROM (props_backtest_replay.py, 2026 weeks 2-9 and 11, pregame l
   Both cuts were chosen after seeing those results. That is why this is a paper ledger.
 
 Reads logs/props_grid_raw.csv (raw model), logs/props_grid.csv (consensus lines),
-logs/props_board.csv (book prices) and logs/rushpass_grid.csv (expected starters). Writes
+logs/props_board.csv (book prices) and logs/rushpass_grid.csv (expected starters). When the API
+pull priced nothing for a player, a 4codds export in manual_odds/ supplies his line and best
+price (props_manual.py); those rows show "(4codds)" after the book. Writes
 logs/raw_gap_ledger.csv. Never changes the grid, the board or the Unabated file.
 """
 import argparse, math, os, sys
@@ -118,7 +120,7 @@ def _row(x, now, backfill, market, tier, side, line, gap, best, n_books, tags, q
                 version="v2" if adj is not None else "v1", adj_mult=round(adj[0], 3) if adj is not None else np.nan, adj_why=adj[1] if adj is not None else "")
 
 
-def build_flags(raw, grid, board, now, backfill=False, team_ts=None, tags=None, qbs=None, adj=None):
+def build_flags(raw, grid, board, now, backfill=False, team_ts=None, tags=None, qbs=None, adj=None, own_ts=None):
     """Rows to flag from one run's files, both markets. now is a UTC Timestamp. team_ts: {team:
     time that team's game was last priced}; the grid's own odds_ts is the first row of a merged
     file, so on a week with a Thursday pull it reports Thursday for every game.
@@ -131,7 +133,7 @@ def build_flags(raw, grid, board, now, backfill=False, team_ts=None, tags=None, 
             r[c] = np.nan
     r = r[~r.status_applied.astype(bool) & (r.proj_targets > 0) & (r.market_line.notna() | r.rec_line.notna())].copy()
     if team_ts:
-        r["odds_ts"] = [team_ts.get(t, o) for t, o in zip(r.team, r.odds_ts)]
+        r["odds_ts"] = [o if p in (own_ts or ()) else team_ts.get(t, o) for p, t, o in zip(r.pid, r.team, r.odds_ts)]   # own_ts: pids whose line came from a manual file
     r = r[r.odds_ts.notna()]
     kick = pd.to_datetime(r.kickoff_utc, utc=True); ots = pd.to_datetime(r.odds_ts, utc=True)
     built = pd.to_datetime(r.ts, utc=True) if "ts" in r.columns else pd.Series(now, index=r.index)
@@ -310,6 +312,16 @@ def main(backfill=False):
     if all(os.path.exists(p) for p in paths):
         raw, grid, board = (pd.read_csv(p, low_memory=False) for p in paths)
         season, week = int(raw.season.iloc[0]), int(raw.week.iloc[0])
+        manual = set()
+        try:                              # 4codds exports in manual_odds/ fill in players the API pull did not price
+            import props_manual as PMN, props_weekly as W
+            mg, mb, info = PMN.lines(raw[pd.to_datetime(raw.kickoff_utc, utc=True) > now], now=now, norm=W.norm_team)
+            if info:
+                grid, board, used = PMN.merge(grid, board, mg, mb)
+                manual = used["rec_yds"] | used["receptions"]
+                print("raw-gap ledger: manual 4codds lines: " + "; ".join(f"{m} file from {t.tz_convert('America/Edmonton').strftime('%a %H:%M')} matched {n}, used {len(used[m])}" for m, (n, t) in info.items()))
+        except Exception as ex:
+            print("raw-gap ledger: manual lines unavailable,", type(ex).__name__, ex)
         lined = {"rec_yds": set(grid.pid[grid.market_line.notna()]) if "market_line" in grid.columns else set(),
                  "receptions": set(grid.pid[grid.rec_line.notna()]) if "rec_line" in grid.columns else set()}
         if not lined["rec_yds"] and not lined["receptions"]:
@@ -357,7 +369,7 @@ def main(backfill=False):
             except Exception as ex:
                 adj = None
                 print("raw-gap ledger: shadow v2 unavailable this run,", type(ex).__name__, ex)
-        cand = build_flags(raw, grid, board, now, backfill=backfill, team_ts=team_ts, tags=tags, qbs=qbs, adj=adj)
+        cand = build_flags(raw, grid, board, now, backfill=backfill, team_ts=team_ts, tags=tags, qbs=qbs, adj=adj, own_ts=manual)
         key = lambda d: list(zip(d.season.astype(int), d.week.astype(int), d.pid, _market(d), _version(d)))
         # The latest pregame look is the one that counts. Every player this run priced in a market,
         # whose game is still ahead, has his earlier ungraded live row in that market replaced by
