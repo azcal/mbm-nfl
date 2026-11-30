@@ -123,7 +123,7 @@ def tag_from(w):
         return dict(status="unknown", reason="", detail="kickoff is outside the forecast range")
     poor, why = is_poor(w)
     detail = f"{w['temp_c']:.0f}C, wind {w['wind_mph']:.0f} mph (gusts {w['gust_mph']:.0f}), precip {w['precip_pct']:.0f}%" + (f", snow {w['snow_cm']:.1f} cm" if w["snow_cm"] > 0 else "")
-    return dict(status="poor" if poor else "ok", reason=why, detail=detail)
+    return dict(status="poor" if poor else "ok", reason=why, detail=detail, w=w)
 
 
 def week_tags(raw, fetcher=fetch_many, roof_map=None):
