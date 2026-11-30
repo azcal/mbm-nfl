@@ -34,6 +34,14 @@ EXCLUSIONS (judgment rules; no prop history exists to test either one properly)
                On 2026 pregame lines, 30%+ yardage overs behind a backup went 8-9 and the
                unders went 12-1; small samples, and that test knew who really started.
 
+SHADOW RULE v2, RECEIVING YARDS (written 2026-11-29, before any v2 row was graded)
+  The same gap rule, applied to an ADJUSTED median: the raw median times one multiplier built
+  from the team's implied points, wind, rain, a backup QB and the player's last two games of
+  targets (props_adjust.py has the numbers and where they came from). No exclusions: the
+  weather and the quarterback are inside the multiplier, so they cut overs and widen unders.
+  v2 rows carry version=v2, are graded and reported on their own, and count toward nothing.
+  It runs beside v1 to see which is better; v1 and its bar are unchanged.
+
 THE BAR, per rule
   150 graded, non-excluded rule-tier flags from live runs: hit rate 56% or better AND positive
   ROI at the best price. Short of either, that rule is retired. source=backfill does not count.
@@ -61,7 +69,7 @@ QB_GAMES = 4
 MARKETS = {"rec_yds": ("receiving_yards", "rec yds"), "receptions": ("receptions", "receptions")}
 COLS = ["flag_ts", "source", "season", "week", "pid", "player", "pos", "team", "opp", "kickoff_utc", "inj", "tier", "side", "line",
         "raw_median", "gap", "best_price", "best_book", "n_books", "odds_ts", "line_age_h", "actual", "result", "pnl", "graded",
-        "weather", "excluded", "market", "model_p", "market_p", "qb"]
+        "weather", "excluded", "market", "model_p", "market_p", "qb", "version", "adj_mult", "adj_why"]
 
 
 def dec(american):
@@ -92,13 +100,13 @@ def qb_tags(rush_grid, stats, season, week):
     return out
 
 
-def _row(x, now, backfill, market, tier, side, line, gap, best, n_books, tags, qbs, raw_median=np.nan, model_p=np.nan, market_p=np.nan):
+def _row(x, now, backfill, market, tier, side, line, gap, best, n_books, tags, qbs, raw_median=np.nan, model_p=np.nan, market_p=np.nan, adj=None):
     k = pd.Timestamp(x.kickoff_utc); o = pd.Timestamp(x.odds_ts)
     age = (min(now, k) - o).total_seconds() / 3600 if not backfill else (pd.Timestamp(x.ts) - o).total_seconds() / 3600
     why = []
-    if side == "Over" and (tags or {}).get(x.team, {}).get("status") == "poor":
+    if adj is None and side == "Over" and (tags or {}).get(x.team, {}).get("status") == "poor":
         why.append("weather: " + tags[x.team]["reason"])
-    if side == "Over" and (qbs or {}).get(x.team):
+    if adj is None and side == "Over" and (qbs or {}).get(x.team):
         why.append(qbs[x.team])
     return dict(flag_ts=now.strftime("%Y-%m-%dT%H:%M:%SZ"), source="backfill" if backfill else "live", season=int(x.season), week=int(x.week),
                 pid=x.pid, player=x.display_name, pos=x.pos, team=x.team, opp=x.opp, kickoff_utc=x.kickoff_utc,
@@ -106,13 +114,15 @@ def _row(x, now, backfill, market, tier, side, line, gap, best, n_books, tags, q
                 raw_median=raw_median, gap=round(float(gap), 3), best_price=round(float(best.price), 3), best_book=best.book,
                 n_books=int(n_books), odds_ts=x.odds_ts, line_age_h=round(age, 1), actual=np.nan, result="", pnl=np.nan, graded="",
                 weather=(tags or {}).get(x.team, {}).get("detail", ""), excluded="; ".join(why), market=market,
-                model_p=model_p, market_p=market_p, qb=(qbs or {}).get(x.team, ""))
+                model_p=model_p, market_p=market_p, qb=(qbs or {}).get(x.team, ""),
+                version="v2" if adj is not None else "v1", adj_mult=round(adj[0], 3) if adj is not None else np.nan, adj_why=adj[1] if adj is not None else "")
 
 
-def build_flags(raw, grid, board, now, backfill=False, team_ts=None, tags=None, qbs=None):
+def build_flags(raw, grid, board, now, backfill=False, team_ts=None, tags=None, qbs=None, adj=None):
     """Rows to flag from one run's files, both markets. now is a UTC Timestamp. team_ts: {team:
     time that team's game was last priced}; the grid's own odds_ts is the first row of a merged
-    file, so on a week with a Thursday pull it reports Thursday for every game."""
+    file, so on a week with a Thursday pull it reports Thursday for every game.
+    adj: {pid: (multiplier, reasons)} from props_adjust; when given, v2 rows are built as well."""
     keep = [c for c in ("market_line", "rec_line", "odds_ts") if c in grid.columns]
     g = grid[["pid"] + keep].drop_duplicates("pid")
     r = raw.drop(columns=[c for c in ("market_line", "rec_line", "odds_ts") if c in raw.columns]).merge(g, on="pid")
@@ -147,6 +157,16 @@ def build_flags(raw, grid, board, now, backfill=False, team_ts=None, tags=None, 
                     rows.append(_row(x, now, backfill, "rec_yds", "rule" if gap >= RULE_GAP else "watch", side, x.market_line, gap,
                                      q.sort_values("price", ascending=False).iloc[0], q.book.nunique(), tags, qbs,
                                      raw_median=round(float(x.med_yds), 1)))
+            if adj and x.pid in adj:      # shadow rule: the same test on the adjusted median, no exclusions
+                med2 = float(x.med_yds) * adj[x.pid][0]
+                gap2 = abs(med2 - x.market_line) / max(x.market_line, 10)
+                if gap2 >= WATCH_GAP:
+                    side2 = "Over" if med2 > x.market_line else "Under"
+                    q = by[(by.pid == x.pid) & (by.line == x.market_line) & (by.side == side2)]
+                    if len(q):
+                        rows.append(_row(x, now, backfill, "rec_yds", "rule" if gap2 >= RULE_GAP else "watch", side2, x.market_line, gap2,
+                                         q.sort_values("price", ascending=False).iloc[0], q.book.nunique(), tags, qbs,
+                                         raw_median=round(med2, 1), adj=adj[x.pid]))
         # rule 2: receptions
         L = x.rec_line
         if pd.notna(L) and float(L) % 1 == 0.5 and 1 <= math.ceil(L) <= 10 and "book_fair_pct" in br.columns:
@@ -168,6 +188,11 @@ def build_flags(raw, grid, board, now, backfill=False, team_ts=None, tags=None, 
 def _market(led):
     m = led.market.fillna("").astype(str) if "market" in led.columns else pd.Series("", index=led.index)
     return m.where(m != "", "rec_yds")          # rows written before the receptions rule are receiving yards
+
+
+def _version(led):
+    v = led.version.fillna("").astype(str) if "version" in led.columns else pd.Series("", index=led.index)
+    return v.where(v != "", "v1")               # rows written before the shadow rule are v1
 
 
 def grade(led, stats, now):
@@ -199,9 +224,9 @@ def grade(led, stats, now):
     return led, n
 
 
-def record(led, tier, source="live", excluded=False, market="rec_yds", side=None):
+def record(led, tier, source="live", excluded=False, market="rec_yds", side=None, version="v1"):
     ex = led.excluded.fillna("").astype(str) != "" if "excluded" in led.columns else pd.Series(False, index=led.index)
-    d = led[(led.tier == tier) & (led.source == source) & led.result.isin(["win", "loss"]) & (ex == excluded) & (_market(led) == market)]
+    d = led[(led.tier == tier) & (led.source == source) & led.result.isin(["win", "loss"]) & (ex == excluded) & (_market(led) == market) & (_version(led) == version)]
     if side:
         d = d[d.side == side]
     w = int((d.result == "win").sum()); l = int((d.result == "loss").sum())
@@ -215,9 +240,10 @@ def post_lines(new, led, now):
         n2 = new.copy(); n2["local"] = pd.to_datetime(n2.kickoff_utc, utc=True).dt.tz_convert("America/Edmonton")
         today = now.tz_convert("America/Edmonton").normalize()
         n2 = n2[(n2.local >= today) & (n2.local < today + pd.Timedelta(days=2))]
-        n2 = n2.assign(_ex=n2.excluded.fillna("").astype(str) != "", _mk=_market(n2))
+        n2 = n2.assign(_ex=n2.excluded.fillna("").astype(str) != "", _mk=_market(n2), _v=_version(n2))
+        v2 = n2[(n2._v == "v2") & (n2.tier == "rule")]
         for mkt, (_, label) in MARKETS.items():
-            m = n2[(n2._mk == mkt) & (n2.tier == "rule")]
+            m = n2[(n2._mk == mkt) & (n2.tier == "rule") & (n2._v == "v1")]
             if not len(m):
                 continue
             lines.append(f"== {label.upper()} ==" + (" (raw median 30%+ from the line)" if mkt == "rec_yds" else " (model 15+ points off the market's chance)"))
@@ -236,6 +262,19 @@ def post_lines(new, led, now):
             if len(ex):
                 lines.append(f"left out: {len(ex)} over(s): " + "; ".join(f"{x.player} ({x.excluded.split(':')[0]})" for x in ex.itertuples()))
             lines.append("")
+        if len(v2):
+            v1k = {(p, s) for p, s in zip(n2.pid[(n2._v == "v1") & (n2.tier == "rule") & ~n2._ex & (n2._mk == "rec_yds")], n2.side[(n2._v == "v1") & (n2.tier == "rule") & ~n2._ex & (n2._mk == "rec_yds")])}
+            both = sum((p, s) in v1k for p, s in zip(v2.pid, v2.side)); only = v2[[(p, s) not in v1k for p, s in zip(v2.pid, v2.side)]]
+            lines.append(f"== SHADOW v2, REC YDS == adjusted median (implied points, weather, QB, last 2 games). {len(v2)} flag(s), {both} shared with v1.")
+            for x in only.sort_values(["local", "gap"], ascending=[True, False]).itertuples():
+                lines.append(f"  v2 only: {x.player} ({x.team} vs {x.opp}) {x.side.upper()} {x.line:g} rec yds | adj model {x.raw_median:g} (x{x.adj_mult:.2f}: {x.adj_why or 'small terms'}) | best {x.best_price:.2f} {x.best_book}")
+            gone = [n for n, p, s in zip(n2.player[(n2._v == "v1") & (n2.tier == "rule") & ~n2._ex & (n2._mk == "rec_yds")], n2.pid[(n2._v == "v1") & (n2.tier == "rule") & ~n2._ex & (n2._mk == "rec_yds")], n2.side[(n2._v == "v1") & (n2.tier == "rule") & ~n2._ex & (n2._mk == "rec_yds")]) if (p, s) not in set(zip(v2.pid, v2.side))]
+            if gone:
+                lines.append("  v1 flags v2 drops: " + ", ".join(gone))
+            lines.append("")
+    w, l, u = record(led, "rule", version="v2")
+    if w + l:
+        lines.append(f"shadow v2 rec yds, rule tier, live: {w}-{l} ({w / (w + l):.1%}), {u:+.1f}u (ROI {u / (w + l):+.1%})")
     for mkt, (_, label) in MARKETS.items():
         w, l, u = record(led, "rule", market=mkt)
         if w + l:
@@ -254,7 +293,7 @@ def main(backfill=False):
     for c in COLS:
         if c not in led.columns:
             led[c] = ""                      # ledgers written before a column existed
-    led["market"] = _market(led)
+    led["market"] = _market(led); led["version"] = _version(led)
     stats = None
 
     def load_stats(seasons):
@@ -285,7 +324,7 @@ def main(backfill=False):
                     team_ts[PM.TEAMS.get(h, h)] = t; team_ts[PM.TEAMS.get(a, a)] = t
         except Exception as ex:
             print("raw-gap ledger: price times unavailable,", type(ex).__name__, ex)
-        tags, qbs = {}, {}
+        tags, qbs, adj = {}, {}, None
         if not backfill:
             try:
                 import props_weather as PW
@@ -306,8 +345,20 @@ def main(backfill=False):
                     print(f"    {t}: {qbs[t]}")
             except Exception as ex:
                 print("raw-gap ledger: quarterback check unavailable, nothing excluded for it,", type(ex).__name__, ex)
-        cand = build_flags(raw, grid, board, now, backfill=backfill, team_ts=team_ts, tags=tags, qbs=qbs)
-        key = lambda d: list(zip(d.season.astype(int), d.week.astype(int), d.pid, _market(d)))
+            try:
+                import props_adjust as PA, props_weekly as W
+                imp = PA.implied_totals(season, week, W.norm_team)
+                use = PA.recent_usage(stats, season, week, dict(zip(raw.pid, raw.proj_targets))) if stats is not None else {}
+                adj = PA.player_multipliers(raw, imp, tags, qbs, use)
+                src = sorted({v[1] for v in imp.values()})
+                mm = [v[0] for v in adj.values()]
+                print(f"raw-gap ledger: shadow v2 multipliers for {len(adj)} player(s): implied points for {len(imp)} team(s) ({', '.join(src) if src else 'none'}), "
+                      f"recent usage for {len(use)}; range {min(mm):.2f} to {max(mm):.2f}" if mm else "raw-gap ledger: shadow v2 has no players")
+            except Exception as ex:
+                adj = None
+                print("raw-gap ledger: shadow v2 unavailable this run,", type(ex).__name__, ex)
+        cand = build_flags(raw, grid, board, now, backfill=backfill, team_ts=team_ts, tags=tags, qbs=qbs, adj=adj)
+        key = lambda d: list(zip(d.season.astype(int), d.week.astype(int), d.pid, _market(d), _version(d)))
         # The latest pregame look is the one that counts. Every player this run priced in a market,
         # whose game is still ahead, has his earlier ungraded live row in that market replaced by
         # this run's verdict (or removed, if the gap has closed). Graded and backfill rows stay.
@@ -323,8 +374,11 @@ def main(backfill=False):
         new = cand[[before.get(k) != (s, float(l)) for k, s, l in zip(key(cand), cand.side, cand.line)]] if len(cand) else cand
         if len(cand):
             led = pd.concat([led, cand], ignore_index=True) if len(led) else cand.copy()
+        if len(cand):
+            c2 = cand[_version(cand) == "v2"]
+            print(f"raw-gap ledger: shadow v2 rec_yds: {len(c2)} candidate(s) this run ({int((c2.tier == 'rule').sum())} rule, {int((c2.tier == 'watch').sum())} watch)")
         for mkt in MARKETS:
-            c = cand[_market(cand) == mkt] if len(cand) else cand
+            c = cand[(_market(cand) == mkt) & (_version(cand) == "v1")] if len(cand) else cand
             print(f"raw-gap ledger: {mkt}: {len(c)} candidate(s) this run ({int((c.tier == 'rule').sum()) if len(c) else 0} rule, "
                   f"{int((c.tier == 'watch').sum()) if len(c) else 0} watch, {int((c.excluded.astype(str) != '').sum()) if len(c) else 0} excluded)")
     else:
@@ -344,6 +398,10 @@ def main(backfill=False):
                 w, l, u = record(led, tier, src, market=mkt) if len(led) else (0, 0, 0.0)
                 if w + l:
                     print(f"  {mkt:10s} {tier:5s} {src:8s} {w}-{l} ({w / (w + l):.1%}) {u:+.1f}u")
+    for tier in ("rule", "watch"):
+        w, l, u = record(led, tier, version="v2") if len(led) else (0, 0, 0.0)
+        if w + l:
+            print(f"  shadow v2  {tier:5s} live     {w}-{l} ({w / (w + l):.1%}) {u:+.1f}u (ROI {u / (w + l):+.1%})")
     lines = post_lines(new if not backfill else new.iloc[0:0], led, now) if len(led) else []
     for ln in lines:
         print(ln)
@@ -372,6 +430,16 @@ def unit_tests():
     fw = build_flags(raw, grid, board, now, tags=tg, qbs={"X": "backup QB: Z starts"}).set_index("pid")
     assert fw.at["c", "excluded"] == "weather: wind 18 mph; backup QB: Z starts" and fw.at["a", "excluded"] == ""   # only the over is excluded
     assert fw.at["a", "qb"] == "backup QB: Z starts" and fw.at["a", "weather"] == "2C, wind 18 mph" and f.at["c", "excluded"] == ""
+    # shadow v2: a's median 40 x 1.2 = 48 is 21% under 60.5 (watch, was rule); c's 70 x 1.2 = 84 is 39% over (rule, was watch),
+    # and v2 excludes nothing even with poor weather and a backup QB on the team
+    fa = build_flags(raw, grid, board, now, tags=tg, qbs={"X": "backup QB: Z starts"}, adj={"a": (1.2, "team implied 30.0"), "c": (1.2, "team implied 30.0"), "b": (1.0, "")})
+    v2 = fa[fa.version == "v2"].set_index("pid"); v1 = fa[fa.version == "v1"].set_index("pid")
+    assert list(v2.index) == ["a", "c"] and v2.at["a", "tier"] == "watch" and v2.at["c", "tier"] == "rule" and v2.at["c", "excluded"] == "" and v2.at["c", "raw_median"] == 84.0
+    assert v2.at["c", "adj_mult"] == 1.2 and v2.at["c", "adj_why"] == "team implied 30.0" and list(v1.index) == ["a", "c"] and v1.at["c", "excluded"] != "" and v1.at["a", "tier"] == "rule"
+    gv, _ = grade(fa[COLS], pd.DataFrame(dict(season=2026, week=12, season_type="REG", team=["X", "X"], player_id=["a", "c"], receiving_yards=[45.0, 90.0], receptions=[5.0, 6.0])), pd.Timestamp("2026-11-30T12:00:00Z"))
+    assert record(gv, "rule", version="v2") == (1, 0, 1.0) and record(gv, "rule") == (1, 0, gv[(gv.version == "v1") & (gv.pid == "a")].pnl.iloc[0]) and record(gv, "rule", excluded=True) == (0, 0, 0.0)
+    assert record(gv, "watch", excluded=True) == (1, 0, 1.0) and list(_version(gv.drop(columns=["version"]))) == ["v1"] * len(gv)
+    assert any("SHADOW v2" in ln for ln in post_lines(fa, gv, now)) and any("v2 only: C" in ln for ln in post_lines(fa, gv, now))
     # receptions: a is P(5+)=0.30 vs market 0.50 -> under by 20 points (rule); b is P(4+)=0.50 vs 0.55 -> 5 points, no flag
     fr = build_flags(raw, grid, pd.concat([board, rb]), now)
     r2 = fr[fr.market == "receptions"].set_index("pid")
