@@ -169,7 +169,7 @@ date,game_id,season,week,away,home,pick,pick_team,pick_side,pick_line,pick_claim
 2026-11-27,2026_12_DEN_PIT,2026,12,DEN,PIT,DEN -3.5,DEN,away,-3.5,wins outright,0.6167,0.0,,0.0,0.0,3.5,0.3833,43.93,median,False,22.0,loss
 2026-11-29,2026_12_ATL_MIN,2026,12,ATL,MIN,MIN -4.5,MIN,home,-4.5,wins outright,0.6802,0.0,,0.0,0.0,-4.5,0.6802,42.55,median,False,14.0,win
 2026-11-29,2026_12_BAL_HOU,2026,12,BAL,HOU,HOU -5.5,HOU,home,-5.5,wins outright,0.6994,0.0,,0.0,0.0,-5.5,0.6994,44.46,median,False,3.0,win
-2026-11-29,2026_12_LV_CLE,2026,12,LV,CLE,CLE -6.5,CLE,home,-6.5,wins outright,0.7334,0.0,,0.0,0.0,-6.5,0.7334,40.43,median,False,,
+2026-11-29,2026_12_LV_CLE,2026,12,LV,CLE,CLE -6.5,CLE,home,-6.5,wins outright,0.7334,0.0,,0.0,0.0,-6.5,0.7334,40.43,median,False,-3.0,loss
 2026-11-29,2026_12_NE_LAC,2026,12,NE,LAC,NE -3.5,NE,away,-3.5,wins outright,0.5972,0.0,,0.0,0.0,3.5,0.4028,43.79,median,False,-25.0,win
 2026-11-29,2026_12_NO_CIN,2026,12,NO,CIN,CIN -6.5,CIN,home,-6.5,wins outright,0.765,0.0,,0.0,0.0,-6.5,0.765,49.51,median,False,10.0,win
 2026-11-29,2026_12_NYG_IND,2026,12,NYG,IND,NYG -2.5,NYG,away,-2.5,wins outright,0.5908,0.0,,0.0,0.0,2.5,0.4092,41.61,median,False,-4.0,win
@@ -178,17 +178,17 @@ date,game_id,season,week,away,home,pick,pick_team,pick_side,pick_line,pick_claim
 2026-11-29,2026_12_TEN_JAX,2026,12,TEN,JAX,JAX -12.5,JAX,home,-12.5,wins outright,0.8344,0.0,,0.0,0.0,-12.5,0.8344,45.93,median,False,17.0,win
 2026-11-29,2026_12_WAS_ARI,2026,12,WAS,ARI,WAS -3.5,WAS,away,-3.5,wins outright,0.618,0.0,,0.0,0.0,3.5,0.382,46.15,median,False,-10.0,win
 2026-11-30,2026_12_CAR_TB,2026,12,CAR,TB,TB -2.5,TB,home,-2.5,wins outright,0.5683,0.0,,0.0,0.0,-2.5,0.5683,41.69,median,False,,
-2026-12-03,2026_13_KC_LA,2026,13,KC,LAR,LAR -2.5,LAR,home,-2.5,wins outright,0.5735,0.0,,0.0,0.0,-2.5,0.5735,49.57,median,False,,
-2026-12-06,2026_13_BUF_NE,2026,13,BUF,NE,BUF -4.5,BUF,away,-4.5,wins outright,0.6857,0.0,,0.0,0.0,4.5,0.3143,42.61,median,False,,
-2026-12-06,2026_13_CAR_MIN,2026,13,CAR,MIN,MIN -4.5,MIN,home,-4.5,wins outright,0.6689,0.0,,0.0,0.0,-4.5,0.6689,44.88,median,False,,
-2026-12-06,2026_13_CIN_CLE,2026,13,CIN,CLE,CIN -3.5,CIN,away,-3.5,wins outright,0.6671,0.0,,0.0,0.0,3.5,0.3329,45.59,median,False,,
-2026-12-06,2026_13_DET_ATL,2026,13,DET,ATL,DET -5.5,DET,away,-5.5,wins outright,0.7095,0.0,,0.0,0.0,5.5,0.2905,45.65,median,False,,
-2026-12-06,2026_13_GB_NO,2026,13,GB,NO,GB -3.5,GB,away,-3.5,wins outright,0.6355,0.0,,0.0,0.0,3.5,0.3645,47.95,median,False,,
-2026-12-06,2026_13_HOU_PIT,2026,13,HOU,PIT,HOU -2.5,HOU,away,-2.5,wins outright,0.5726,0.0,,0.0,0.0,2.5,0.4274,43.76,median,False,,
-2026-12-06,2026_13_JAX_CHI,2026,13,JAX,CHI,CHI -1.5,CHI,home,-1.5,wins outright,0.5226,0.0,,0.0,0.0,-1.5,0.5226,47.09,median,False,,
-2026-12-06,2026_13_LAC_TB,2026,13,LAC,TB,TB -7.5,TB,home,-7.5,wins outright,0.7532,0.0,,0.0,0.0,-7.5,0.7532,39.33,median,False,,
-2026-12-06,2026_13_MIA_DEN,2026,13,MIA,DEN,DEN -10.5,DEN,home,-10.5,wins outright,0.8283,0.0,,0.0,0.0,-10.5,0.8283,39.53,median,False,,
-2026-12-06,2026_13_PHI_ARI,2026,13,PHI,ARI,PHI -2.5,PHI,away,-2.5,wins outright,0.5654,0.0,,0.0,0.0,2.5,0.4346,42.24,median,False,,
-2026-12-06,2026_13_SF_NYG,2026,13,SF,NYG,SF -3.5,SF,away,-3.5,wins outright,0.6274,0.0,,0.0,0.0,3.5,0.3726,47.04,median,False,,
-2026-12-06,2026_13_WAS_TEN,2026,13,WAS,TEN,WAS -3.5,WAS,away,-3.5,wins outright,0.5989,0.0,,0.0,0.0,3.5,0.4011,45.15,median,False,,
-2026-12-07,2026_13_DAL_SEA,2026,13,DAL,SEA,SEA -3.5,SEA,home,-3.5,wins outright,0.5809,0.0,,0.0,0.0,-3.5,0.5809,47.65,median,False,,
+2026-12-03,2026_13_KC_LA,2026,13,KC,LAR,LAR +2.5,LAR,home,2.5,covers,0.6269,0.0,2.5,4.0,9.0,-2.5,0.5747,49.57,market,False,,
+2026-12-06,2026_13_BUF_NE,2026,13,BUF,NE,NE +9.5,NE,home,9.5,covers,0.6592,0.0,9.5,5.0,9.0,4.5,0.3048,42.61,market,False,,
+2026-12-06,2026_13_CAR_MIN,2026,13,CAR,MIN,MIN -4.5,MIN,home,-4.5,wins outright,0.6694,0.0,,0.0,0.0,-4.5,0.6694,44.88,median,False,,
+2026-12-06,2026_13_CIN_CLE,2026,13,CIN,CLE,CLE +7,CLE,home,7.0,covers,0.5529,0.062,7.0,7.0,8.0,6.5,0.2463,44.56,market,False,,
+2026-12-06,2026_13_DET_ATL,2026,13,DET,ATL,ATL +5.5,ATL,home,5.5,covers,0.5005,0.0,5.5,7.0,9.0,5.5,0.2932,45.65,market,False,,
+2026-12-06,2026_13_GB_NO,2026,13,GB,NO,NO +7,NO,home,7.0,covers,0.6444,0.054,7.0,7.0,9.0,3.5,0.366,47.95,market,False,,
+2026-12-06,2026_13_HOU_PIT,2026,13,HOU,PIT,PIT +3,PIT,home,3.0,covers,0.5201,0.0888,3.0,7.0,8.0,2.5,0.4165,43.76,market,False,,
+2026-12-06,2026_13_JAX_CHI,2026,13,JAX,CHI,JAX +3.5,JAX,away,3.5,covers,0.6161,0.0,-3.5,8.0,8.0,-1.5,0.5236,47.09,market,False,,
+2026-12-06,2026_13_LAC_TB,2026,13,LAC,TB,TB -7.5,TB,home,-7.5,wins outright,0.754,0.0,,0.0,0.0,-7.5,0.754,39.33,median,False,,
+2026-12-06,2026_13_MIA_DEN,2026,13,MIA,DEN,MIA +15,MIA,away,15.0,covers,0.6227,0.0162,-15.0,4.0,9.0,-9.5,0.8275,39.53,market,False,,
+2026-12-06,2026_13_PHI_ARI,2026,13,PHI,ARI,ARI +4.5,ARI,home,4.5,covers,0.5436,0.0,4.5,8.0,9.0,3.5,0.3854,42.25,market,False,,
+2026-12-06,2026_13_SF_NYG,2026,13,SF,NYG,NYG +6,NYG,home,6.0,covers,0.5927,0.0397,6.0,6.0,9.0,3.5,0.3769,47.04,market,False,,
+2026-12-06,2026_13_WAS_TEN,2026,13,WAS,TEN,TEN +5.5,TEN,home,5.5,covers,0.5883,0.0,5.5,7.0,9.0,3.5,0.4019,45.15,market,False,,
+2026-12-07,2026_13_DAL_SEA,2026,13,DAL,SEA,DAL +6.5,DAL,away,6.5,covers,0.6136,0.0,-6.5,9.0,9.0,-3.5,0.584,47.65,market,False,,
