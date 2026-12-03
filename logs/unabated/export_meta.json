@@ -1,6 +1,6 @@
 {
- "grid_build_ts": "2026-12-03T14:22:32Z",
- "export_ts": "2026-12-03T14:24:26Z",
+ "grid_build_ts": "2026-12-03T16:49:54Z",
+ "export_ts": "2026-12-03T16:51:45Z",
  "counts": {
   "filled": 91,
   "skipped_unanchored": 45,
@@ -8,8 +8,8 @@
   "low_volume_yds_blank": 2
  },
  "max_roundtrip_err_pts": {
-  "receptions": 0.14,
-  "receiving_yards": 0.1
+  "receptions": 0.15,
+  "receiving_yards": 0.12
  },
  "board_check": "0 rows compared",
  "board_max_diff_pts": 0.0,
@@ -25,11 +25,10 @@
  "template_roster_mismatches": [],
  "template_stale_warning": false,
  "rushpass": {
-  "note": "rushing/passing (UNTESTED model means): 99 rushing, 28 passing, 71 rush+rec, 28 pass+rush",
+  "note": "rushing/passing (UNTESTED model means): 7 rushing, 2 passing, 5 rush+rec, 2 pass+rush",
   "untested": true,
   "counts": {
-   "filled": 98,
-   "filled_team_differs": 1
+   "filled": 7
   }
  }
 }
