@@ -1,12 +1,12 @@
 {
+ "build_ts": "2026-12-03T14:24:11+00:00",
+ "n_rows": 2192,
  "season": 2026,
- "week": 12,
- "first_kickoff_utc": "2026-11-26T01:00:00+00:00",
- "n_players_lined": 0,
+ "week": 13,
+ "first_kickoff_utc": "2026-12-04T01:15:00+00:00",
+ "n_players_lined": 93,
  "n_unmatched": 0,
- "n_clipped": 0,
- "anchored": false,
- "odds_ts": "",
- "build_ts": "2026-11-26T20:08:07+00:00",
- "reason": "no odds snapshot for this week (ODDS_API_KEY missing, PROPS_NO_ODDS=1, or the pull failed)"
+ "n_clipped": 1,
+ "odds_ts": "2026-12-03T14:23:58+00:00",
+ "anchored": true
 }
