@@ -28,6 +28,13 @@ On the 613 clean 2026 pregame lines, with the 2023-24 coefficients (which never 
 30% gap rule 77-48 (61.6%) adjusted against 83-61 (57.6%) raw. One season, one cut. That is
 why v2 runs beside v1 on paper and does not replace it.
 
+RAIN IS SWITCHED OFF (2026-12-07). The rain number above was fitted on games where rain or
+snow was REPORTED at the stadium. The live run can only see a FORECAST, and a 60% chance on a
+Thursday is a different thing. In week 13 that term turned three watch-tier unders into rule
+flags (Chase Brown, Xavier Hutchinson, Darnell Washington) and all three lost. Wind stays on:
+a wind forecast is the same kind of number as the wind in the history. The weather EXCLUSION
+in v1 is a separate, written rule and is unchanged.
+
 Not tested: gusts (the history has none; v2 ignores them), and a 60% rain FORECAST standing in
 for rain that was actually reported.
 """
@@ -40,6 +47,7 @@ COEF = dict(implied=0.0535, wind15=-0.1575, wind20=-0.2741, wet=-0.1754, backup=
 IMPLIED_MID, IMPLIED_STEP, IMPLIED_CAP = 22.0, 5.0, 2.0
 USAGE_CAP = 4.0
 WET_PCT = 60.0
+USE_FORECAST_RAIN = False   # see the note in the header: the rain term is off until it is tested on forecasts
 
 
 def multiplier(implied=None, wind=None, wet=False, backup=False, usage=0.0):
@@ -109,7 +117,7 @@ def player_multipliers(raw, implied, tags, qbs, usage):
         w = t.get("w") or {}
         imp = (implied or {}).get(x.team)
         m, why = multiplier(implied=imp[0] if isinstance(imp, tuple) else imp, wind=w.get("wind_mph"),
-                            wet=bool(w) and (w.get("precip_pct", 0) >= WET_PCT or w.get("snow_cm", 0) > 0),
+                            wet=USE_FORECAST_RAIN and bool(w) and (w.get("precip_pct", 0) >= WET_PCT or w.get("snow_cm", 0) > 0),
                             backup=str((qbs or {}).get(x.team, "")).startswith("backup QB"), usage=(usage or {}).get(x.pid, 0.0))
         out[x.pid] = (m, "; ".join(why))
     return out
@@ -131,7 +139,9 @@ def unit_tests():
     assert u == {"a": 4.0}, u                                   # last two games before week 12: (8+10)/2 - 5; b has one game
     raw = pd.DataFrame(dict(pid=["a", "b"], team=["X", "Y"]))
     pm = player_multipliers(raw, {"X": 27.0}, {"Y": dict(status="poor", w=dict(wind_mph=8.0, precip_pct=80.0, snow_cm=0.0))}, {"Y": "backup QB: Z starts"}, {"a": 2.0})
-    assert abs(pm["a"][0] - math.exp(0.0535 + 0.0592)) < 1e-9 and abs(pm["b"][0] - math.exp(-0.1754 - 0.0674)) < 1e-9 and pm["b"][1] == "rain or snow; backup QB"
+    assert abs(pm["a"][0] - math.exp(0.0535 + 0.0592)) < 1e-9 and abs(pm["b"][0] - math.exp(-0.0674)) < 1e-9 and pm["b"][1] == "backup QB"   # forecast rain is off
+    wy = player_multipliers(raw, {}, {"Y": dict(status="poor", w=dict(wind_mph=17.0, precip_pct=80.0, snow_cm=0.0))}, {}, {})
+    assert abs(wy["b"][0] - math.exp(-0.1575)) < 1e-9 and wy["b"][1] == "wind 17 mph"                                                  # wind still applies
     print("props_adjust unit tests passed")
 
 
