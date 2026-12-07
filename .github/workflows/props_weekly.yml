@@ -91,6 +91,16 @@ jobs:
         env:
           DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
           RAW_LEDGER_POST: "1"
+      # No-juice consensus across the books in the pull (props_consensus.py), and a check of the
+      # newest 4codds export in manual_odds/ against it. Paper only. Spends no Odds API credits:
+      # it reads the snapshot the projection step already saved. Never blocks the grid.
+      - name: consensus line and line shopping (paper)
+        continue-on-error: true
+        if: needs.gate.outputs.name != 'validate'
+        run: python props_consensus.py --test && python props_consensus_fit.py --test && python props_consensus.py
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK }}
+          CONSENSUS_POST: "1"
       - name: commit grid and board
         run: |
           git config user.name "mbm-nfl"
