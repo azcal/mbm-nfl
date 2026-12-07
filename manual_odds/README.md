@@ -10,3 +10,9 @@ pull did not price. Nothing else in the repo reads this folder.
 - Only **receiving yards** and **receptions** files are used. Others are ignored.
 - The newest file for each stat wins. Files more than 4 days old are ignored.
 - Old files can stay. They do no harm.
+
+## Line shopping check
+
+`props_consensus.py` also reads the newest export here. It compares each receiving yards and
+receptions price against the no-juice consensus of the books in the Odds API pull and writes
+`logs/props_shop.csv`. A combined all-stats export works. Paper only.
