@@ -7,8 +7,9 @@ props_consensus_fit.py: refit the book weights in props_consensus.py. Run by han
 Lead score: take every prop priced in two pulls at least 12 hours apart before kickoff. Early
 gap = this book's implied number against the average of the other books. The score is the
 share of that gap the OTHER books closed by the last pull (least squares through zero). Near 1:
-the others came to this book. Near 0: they ignored it. Copy the printed LEAD dict into
-props_consensus.py and update FIT_DATE.
+the others came to this book. Near 0: they ignored it. Books that post near-identical numbers
+are grouped first (GROUP in props_consensus.py; the pair table shows which). Copy the printed
+group LEAD dict into props_consensus.py and update FIT_DATE.
 
 --shape needs weekly player stats (nflverse stats_player_week parquet: week,
 player_display_name, receiving_yards). It rebuilds the spread of actual yards around the
@@ -60,6 +61,17 @@ def lead_scores(rows):
     return pd.DataFrame(out), len(E)
 
 
+def pairs(rows):
+    import itertools
+    w = rows.pivot_table(index=["week", "snap_ts", "event_id", "market", "k"], columns="book", values="implied")
+    out = []
+    for a, b in itertools.combinations(w.columns, 2):
+        d = (w[a] / w[b] - 1).abs().dropna()
+        if len(d) >= 100:
+            out.append(dict(pair=f"{a} / {b}", lines=len(d), avg_gap_pct=round(100 * d.mean(), 2), identical_pct=round(100 * (d < 1e-3).mean(), 1)))
+    return pd.DataFrame(out).sort_values("avg_gap_pct")
+
+
 def shape(rows, stats_path):
     s = pd.read_parquet(stats_path)
     nm = "player_display_name" if "player_display_name" in s.columns else "display_name"
@@ -97,8 +109,14 @@ if __name__ == "__main__":
     if "--test" in sys.argv:
         unit_tests(); sys.exit(0)
     rows = load()
+    print("How far apart each pair of books sits (average gap, share identical). Pairs under 2% belong in one GROUP:")
+    print(pairs(rows).to_string(index=False))
     t, n = lead_scores(rows)
-    print(f"{n} props priced in two pulls {MIN_GAP_H:g}h+ apart")
+    print(f"\n{n} props priced in two pulls {MIN_GAP_H:g}h+ apart. Lead by book:")
+    print(t.sort_values("lead", ascending=False).to_string(index=False))
+    g = rows.assign(book=rows.book.map(PC.group)).groupby(["week", "snap_ts", "event_id", "market", "k", "book"], as_index=False).implied.mean()
+    t, n = lead_scores(g)
+    print("\nLead by group (this is what props_consensus.py uses):")
     print(t.sort_values("lead", ascending=False).to_string(index=False))
     print("LEAD =", {r.book: r.lead for r in t.sort_values("lead", ascending=False).itertuples()})
     if "--shape" in sys.argv:

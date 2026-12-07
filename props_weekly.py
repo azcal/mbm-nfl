@@ -17,7 +17,7 @@ import props_model as M
 import props_market as PM
 PLAY_PROB = {"": 1.0, "Questionable": 0.8}     # configurable; zeroed rows get 0.0; never scales the ladders
 BOOK_ABBR = {"draftkings": "DK", "fanduel": "FD", "betmgm": "MGM", "betrivers": "BR", "pinnacle": "PIN", "betonlineag": "BOL",
-             "bovada": "BOV", "mybookieag": "MB", "betus": "BU", "lowvig": "LV", "caesars": "CZR", "fanatics": "FAN"}
+             "bovada": "BOV", "mybookieag": "MB", "betus": "BU", "lowvig": "LV", "caesars": "CZR", "williamhill_us": "CZR", "fanatics": "FAN"}
 MIN_EDGE_PP, MIN_EV = 3.0, 0.05
 
 
@@ -221,7 +221,7 @@ def main():
         except Exception:
             stale = True
     if stale and key and os.environ.get("PROPS_NO_ODDS") != "1":
-        books = os.environ.get("PROPS_BOOKS", "pinnacle,betonlineag,lowvig,bovada,mybookieag,betus,draftkings,fanduel,betmgm,betrivers")
+        books = os.environ.get("PROPS_BOOKS", "pinnacle,betonlineag,lowvig,bovada,mybookieag,williamhill_us,draftkings,fanduel,betmgm,betrivers")
         markets = PM.MARKETS_DEFAULT if os.environ.get("PROPS_ALTS", "0") == "1" else PM.MARKETS_DEFAULT[:2]
         pull = w[w.game_status != "final"]
         if os.environ.get("PROPS_WINDOW_H"):

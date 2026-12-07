@@ -11,14 +11,16 @@ The recipe (the weights are ours; Unabated's are not public):
   2. Each book onto one scale. Books hang different lines, so a line and a chance are turned
      into one implied number: the median for receiving yards (SHAPE below), the average catch
      count for receptions (Poisson).
-  3. Weighted average of the books that posted both sides (WEIGHTS). At least MIN_BOOKS books.
+  3. Books that post near-identical numbers are averaged into one group first (GROUP), so one
+     opinion is not counted twice. Then a weighted average of the groups (WEIGHTS). At least
+     MIN_BOOKS books.
   4. Back to a fair chance at any line, so any price at any book can be checked against it.
 
 WEIGHTS: fitted 2026-12-07 by props_consensus_fit.py on weeks 2-13. Results (867 props) cannot
 tell the books apart: the best and worst book differ by 0.4 yards of average miss, and the
 fitted weights flip between resamples. So the weights come from price discovery instead: when
 a book sits away from the others early in the week, do the others move to it by the last pull?
-Weight = 0.10 + that share, scaled to sum to 1. 576 props, five weeks, so these are loose.
+Group weight = 0.10 + that share, scaled to sum to 1. 576 props, five weeks, so these are loose.
 Refit as data/odds grows. Receiving yards and receptions only: that is all the pull covers.
 
 SHAPE: how actual yards spread around the market's median this season (data/consensus_shape.json).
@@ -36,11 +38,14 @@ MIN_BOOKS = 2
 MAX_AGE_H = 96.0
 POST_EDGE = 0.03          # Discord lists a 4codds price only when it beats the consensus by this much
 FIT_DATE = "2026-12-07"
-# share of an early gap that the other books closed toward this book (lead score), weeks 2-13
-LEAD = {"betonlineag": 0.473, "betmgm": 0.347, "draftkings": 0.121, "pinnacle": 0.111,
-        "fanduel": 0.094, "betrivers": 0.076, "bovada": 0.019}
+# Books that post near-identical numbers count as ONE opinion. In weeks 2-13 Bovada sat within
+# 0.5% of DraftKings on average and Pinnacle within 1.6% of FanDuel (identical 40% of the time);
+# every other pair was 2% to 5% apart. A book not listed here is its own group.
+GROUP = {"fanduel": "fanduel_pinnacle", "pinnacle": "fanduel_pinnacle", "draftkings": "draftkings_bovada", "bovada": "draftkings_bovada"}
+# lead score per group: share of an early gap that the other groups closed toward it, weeks 2-13
+LEAD = {"betonlineag": 0.416, "betmgm": 0.308, "draftkings_bovada": 0.227, "fanduel_pinnacle": 0.156, "betrivers": 0.058}
 FLOOR = 0.10
-DEFAULT_LEAD = 0.10       # a book the fit has never seen
+DEFAULT_LEAD = 0.10       # a group the fit has never seen (Caesars, williamhill_us, joins the pull 2026-12-07)
 _s = sum(FLOOR + v for v in LEAD.values())
 WEIGHTS = {b: (FLOOR + v) / _s for b, v in LEAD.items()}
 
@@ -59,8 +64,12 @@ def devig(over, under):
     return (1 / over) / (1 / over + 1 / under)
 
 
-def weight(book):
-    return WEIGHTS.get(book, (FLOOR + DEFAULT_LEAD) / _s)
+def group(book):
+    return GROUP.get(book, book)
+
+
+def weight(grp):
+    return WEIGHTS.get(grp, (FLOOR + DEFAULT_LEAD) / _s)
 
 
 # ---- receiving yards: actual = median x ratio, ratio drawn from SHAPE
@@ -124,8 +133,10 @@ def consensus(rows):
     for (ev, k, mkt), g in rows.groupby(["event_id", "k", "market"], sort=False):
         if g.book.nunique() < MIN_BOOKS:
             continue
-        w = np.array([weight(b) for b in g.book]); v = g.implied.values
-        c = float((w * v).sum() / w.sum())
+        v = g.implied.values
+        gm = g.groupby(g.book.map(group)).implied.mean()          # one number per group, then weight the groups
+        w = np.array([weight(x) for x in gm.index])
+        c = float((w * gm.values).sum() / w.sum())
         line = float(g.line.median())
         out.append(dict(event_id=ev, commence=g.commence.iloc[0], home=g.home.iloc[0], away=g.away.iloc[0], player=g.player.iloc[0], k=k,
                         market=mkt, n_books=int(g.book.nunique()), consensus=round(c, 2), low=round(float(v.min()), 2), high=round(float(v.max()), 2),
@@ -214,8 +225,8 @@ def main():
 
 def unit_tests():
     assert abs(devig(1.91, 1.91) - 0.5) < 1e-12 and abs(devig(1.61, 2.35) - (1 / 1.61) / (1 / 1.61 + 1 / 2.35)) < 1e-12
-    assert abs(sum(WEIGHTS.values()) - 1) < 1e-12 and WEIGHTS["betonlineag"] > WEIGHTS["pinnacle"] > WEIGHTS["bovada"] > 0
-    assert abs(weight("newbook") - (FLOOR + DEFAULT_LEAD) / _s) < 1e-12
+    assert abs(sum(WEIGHTS.values()) - 1) < 1e-12 and WEIGHTS["betonlineag"] > WEIGHTS["fanduel_pinnacle"] > WEIGHTS["betrivers"] > 0
+    assert abs(weight("newbook") - (FLOOR + DEFAULT_LEAD) / _s) < 1e-12 and group("bovada") == group("draftkings") != group("betmgm") == "betmgm" and group("williamhill_us") == "williamhill_us"
     # yards: a fair line is the median, a round trip returns the input, more line means less over
     assert abs(yds_p_over(50, 50) - 0.5) < 0.01 and abs(yds_implied(50, 0.5) - 50) < 0.3
     for line, p in ((24.5, 0.44), (82.5, 0.52), (113.5, 0.5), (4.5, 0.6)):
@@ -241,8 +252,8 @@ def unit_tests():
     assert rows[(rows.book == "draftkings")].line.iloc[0] == 52.5          # alternate line dropped
     c = consensus(rows).set_index(["k", "market"])
     assert set(c.index) == {("A ONE", "rec_yds"), ("A ONE", "receptions")} and c.at[("A ONE", "rec_yds"), "n_books"] == 4
-    w = {b: WEIGHTS[b] for b in ("pinnacle", "betonlineag", "bovada", "draftkings")}
-    want = (w["pinnacle"] * 50.5 + w["betonlineag"] * 60.5 + w["bovada"] * 50.5 + w["draftkings"] * 52.5) / sum(w.values())
+    w = {b: WEIGHTS[b] for b in ("fanduel_pinnacle", "betonlineag", "draftkings_bovada")}      # bovada and draftkings share one vote
+    want = (w["fanduel_pinnacle"] * 50.5 + w["betonlineag"] * 60.5 + w["draftkings_bovada"] * (50.5 + 52.5) / 2) / sum(w.values())
     assert abs(c.at[("A ONE", "rec_yds"), "consensus"] - want) < 0.35 and c.at[("A ONE", "rec_yds"), "low"] < c.at[("A ONE", "rec_yds"), "consensus"] < c.at[("A ONE", "rec_yds"), "high"]
     assert c.at[("A ONE", "receptions"), "fair_over_pct"] == round(100 * devig(1.8, 2.0), 1)
     hdr = ["Player", "Stat", "Period", "Game", "Start", "League", "Line", "Over", "Over book", "Over limit", "Under", "Under book", "Under limit"]
