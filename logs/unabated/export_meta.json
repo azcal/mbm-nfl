@@ -1,15 +1,16 @@
 {
- "grid_build_ts": "2026-12-03T16:49:54Z",
- "export_ts": "2026-12-03T16:51:45Z",
+ "grid_build_ts": "2026-12-07T14:26:39Z",
+ "export_ts": "2026-12-07T14:27:56Z",
  "counts": {
-  "filled": 91,
-  "skipped_unanchored": 45,
-  "skipped_out": 5,
-  "low_volume_yds_blank": 2
+  "skipped_started": 85,
+  "skipped_unanchored": 35,
+  "filled": 8,
+  "skipped_out": 4,
+  "low_volume_yds_blank": 1
  },
  "max_roundtrip_err_pts": {
-  "receptions": 0.15,
-  "receiving_yards": 0.12
+  "receptions": 0.12,
+  "receiving_yards": 0.11
  },
  "board_check": "0 rows compared",
  "board_max_diff_pts": 0.0,
@@ -18,17 +19,18 @@
   "TE": 1.65,
   "RB": 1.65
  },
- "n_exported": 93,
+ "n_exported": 9,
  "template_rows": 1778,
  "template_sha256": "420c2d956cdc337b",
  "template_promoted": "",
  "template_roster_mismatches": [],
  "template_stale_warning": false,
  "rushpass": {
-  "note": "rushing/passing (UNTESTED model means): 7 rushing, 2 passing, 5 rush+rec, 2 pass+rush",
+  "note": "rushing/passing (UNTESTED model means): 6 rushing, 2 passing, 4 rush+rec, 2 pass+rush",
   "untested": true,
   "counts": {
-   "filled": 7
+   "skipped_started": 91,
+   "filled": 6
   }
  }
 }
