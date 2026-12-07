@@ -1,6 +1,6 @@
 {
- "grid_build_ts": "2026-12-07T14:26:39Z",
- "export_ts": "2026-12-07T14:27:56Z",
+ "grid_build_ts": "2026-12-07T15:07:14Z",
+ "export_ts": "2026-12-07T15:08:32Z",
  "counts": {
   "skipped_started": 85,
   "skipped_unanchored": 35,
@@ -9,8 +9,8 @@
   "low_volume_yds_blank": 1
  },
  "max_roundtrip_err_pts": {
-  "receptions": 0.12,
-  "receiving_yards": 0.11
+  "receptions": 0.08,
+  "receiving_yards": 0.13
  },
  "board_check": "0 rows compared",
  "board_max_diff_pts": 0.0,
