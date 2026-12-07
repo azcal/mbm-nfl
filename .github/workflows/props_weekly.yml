@@ -38,6 +38,11 @@ jobs:
         run: python3 slot_gate.py
         env:
           SLOTS: "week=sun@06:00,thu=thu@09:00,validate=tue@08:15"
+          # A slot stays runnable for 12 hours, not the default 4. On Sunday 2026-12-06 GitHub
+          # ticked at 3:25am and next at 12:09pm, the 4-hour window had closed, and the week's
+          # run never happened: every Sunday flag used Thursday's lines. A run at noon still
+          # prices the afternoon and night games; no run prices nothing.
+          SLOT_WINDOW_H: "12"
           SLOT_MARKER: ".slots/props_weekly.txt"
           SLOT_EVENT: ${{ github.event_name }}
   props:
