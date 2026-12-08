@@ -45,6 +45,11 @@ jobs:
           SLOT_WINDOW_H: "12"
           SLOT_MARKER: ".slots/props_weekly.txt"
           SLOT_EVENT: ${{ github.event_name }}
+          # How long a slot stays runnable after its target time. GitHub turned out to fire this
+          # "hourly" tick only once or twice a day (2026-11-27 to 12-04), so a 4 hour window
+          # was missed about half the time and no board went out. A long window means whichever
+          # tick does arrive runs the most recent slot that has not run yet.
+          SLOT_WINDOW_H: "12"
   props:
     needs: gate
     if: needs.gate.outputs.run == 'true'
