@@ -1,12 +1,12 @@
 {
- "build_ts": "2026-12-13T18:22:10+00:00",
- "n_rows": 1389,
+ "build_ts": "2026-12-17T16:54:31+00:00",
+ "n_rows": 307,
  "season": 2026,
- "week": 14,
- "first_kickoff_utc": "2026-12-11T01:15:00+00:00",
- "n_players_lined": 46,
+ "week": 15,
+ "first_kickoff_utc": "2026-12-18T01:15:00+00:00",
+ "n_players_lined": 10,
  "n_unmatched": 0,
- "n_clipped": 1,
- "odds_ts": "2026-12-13T18:22:06+00:00",
+ "n_clipped": 0,
+ "odds_ts": "2026-12-17T16:54:30+00:00",
  "anchored": true
 }
