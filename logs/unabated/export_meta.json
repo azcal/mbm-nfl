@@ -1,15 +1,16 @@
 {
- "grid_build_ts": "2026-12-24T19:11:39Z",
- "export_ts": "2026-12-24T19:12:58Z",
+ "grid_build_ts": "2026-12-27T13:53:21Z",
+ "export_ts": "2026-12-27T13:54:55Z",
  "counts": {
-  "skipped_unanchored": 114,
-  "filled": 33,
-  "skipped_out": 8,
-  "low_volume_yds_blank": 3
+  "filled": 84,
+  "skipped_started": 39,
+  "skipped_unanchored": 22,
+  "skipped_out": 14,
+  "low_volume_yds_blank": 2
  },
  "max_roundtrip_err_pts": {
-  "receptions": 0.17,
-  "receiving_yards": 0.09
+  "receptions": 0.16,
+  "receiving_yards": 0.11
  },
  "board_check": "0 rows compared",
  "board_max_diff_pts": 0.0,
@@ -18,18 +19,19 @@
   "TE": 1.65,
   "RB": 1.65
  },
- "n_exported": 36,
+ "n_exported": 86,
  "template_rows": 1778,
  "template_sha256": "420c2d956cdc337b",
  "template_promoted": "",
  "template_roster_mismatches": [],
  "template_stale_warning": false,
  "rushpass": {
-  "note": "rushing/passing (UNTESTED model means): 30 rushing, 8 passing, 22 rush+rec, 8 pass+rush",
+  "note": "rushing/passing (UNTESTED model means): 73 rushing, 20 passing, 53 rush+rec, 20 pass+rush",
   "untested": true,
   "counts": {
-   "filled": 29,
-   "filled_team_differs": 1
+   "filled": 71,
+   "skipped_started": 44,
+   "filled_team_differs": 2
   }
  }
 }
